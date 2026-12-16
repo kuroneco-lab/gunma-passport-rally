@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GUNMA PASSPORT ドライブラリー 走行ログ</title>
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-dark: #115e59;
+    --accent: #d97706;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --done-bg: #ecfdf5;
+    --done-border: #10b981;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 80px;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+    color: #fff;
+    padding: 14px 16px 10px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+  }
+  .sub {
+    font-size: 11px;
+    opacity: 0.9;
+    margin-top: 2px;
+  }
+  .stats-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    background: rgba(255,255,255,0.14);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .stat-item { flex: 1; text-align: center; }
+  .stat-val { font-size: 16px; font-weight: 700; display: block; }
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 98px;
+    z-index: 90;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 0 0 auto;
+    padding: 10px 14px;
+    border: none;
+    background: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+  .container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+  .stage-header {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border-left: 4px solid var(--primary);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .stage-title { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+  .stage-meta { font-size: 12px; color: var(--muted); }
+  .cp-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .cp-card.checked {
+    background: var(--done-bg);
+    border-color: var(--done-border);
+  }
+  .cp-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+  .badge.start { background: #dbeafe; color: #1d4ed8; }
+  .badge.goal { background: #fef3c7; color: #b45309; }
+  .cp-name { font-size: 15px; font-weight: 700; margin: 2px 0; }
+  .cp-info { font-size: 12px; color: var(--muted); }
+  .stamp-btn {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .cp-card.checked .stamp-btn {
+    background: var(--done-border);
+    border-color: var(--done-border);
+    color: #fff;
+  }
+  .inputs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 3px;
+    font-weight: 600;
+  }
+  .time-row { display: flex; gap: 4px; }
+  input[type="time"], input[type="number"], input[type="text"] {
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+  }
+  .now-btn {
+    flex-shrink: 0;
+    padding: 0 8px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .leg-dist {
+    font-size: 11px;
+    color: var(--primary-dark);
+    font-weight: 700;
+    margin-top: 3px;
+  }
+  .memo-row { margin-top: 8px; }
+  .action-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .btn-copy, .btn-reset {
+    flex: 1;
+    padding: 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-copy { background: var(--primary); color: #fff; }
+  .btn-reset { background: #e2e8f0; color: #475569; }
+  .muni-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .muni-item {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .muni-item.done {
+    background: var(--done-bg);
+    border-color: var(--done-border);
+    font-weight: 700;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GUNMA PASSPORT DRIVE RALLY</h1>
+  <div class="sub">群馬35市町村スタンプ＆走行ログ（端末内に自動保存）</div>
+  <div class="stats-bar">
+    <div class="stat-item"><span class="stat-val" id="totalStamps">0 / 35</span>市町村制覇</div>
+    <div class="stat-item"><span class="stat-val" id="stageStamps">0 / 0</span>現ステージ押印</div>
+    <div class="stat-item"><span class="stat-val" id="stageDist">0.0 km</span>現ステージ距離</div>
+  </div>
+</header>
+
+<div class="tabs" id="tabs"></div>
+<div class="container" id="app"></div>
+<div class="toast" id="toast">コピーしました</div>
+
+<script>
+const STAGES = [
+  {
+    id: "s1",
+    short: "Stage 1",
+    title: "第1ステージ：西毛・妙義〜甘楽編",
+    areas: "富岡市・南牧村・下仁田町・甘楽町（4市町村）",
+    cps: [
+      { code: "Start", name: "妙義神社", muni: "富岡市", hours: "9:00〜17:00" },
+      { code: "CP 1", name: "道の駅 オアシスなんもく", muni: "南牧村", hours: "9:00〜17:00" },
+      { code: "CP 2", name: "道の駅 しもにた", muni: "下仁田町", hours: "9:00〜18:00" },
+      { code: "CP 3", name: "富岡製糸場・こんにゃくパーク", muni: "富岡市", hours: "9:00〜17:00" },
+      { code: "Goal", name: "道の駅 甘楽", muni: "甘楽町", hours: "9:00〜18:00" }
+    ]
+  },
+  {
+    id: "s2",
+    short: "Stage 2",
+    title: "第2ステージ：南毛・利根川〜渡良瀬川平野・東毛編",
+    areas: "藤岡・玉村・伊勢崎・太田・大泉・千代田・明和・板倉・邑楽・館林（10市町）",
+    cps: [
+      { code: "Start", name: "道の駅 ららん藤岡", muni: "藤岡市", hours: "9:00〜18:00" },
+      { code: "CP 1", name: "道の駅 玉村宿", muni: "玉村町", hours: "9:30〜18:00" },
+      { code: "CP 2", name: "伊勢崎市観光案内所・まちなか拠点", muni: "伊勢崎市", hours: "9:00〜17:00" },
+      { code: "CP 3", name: "道の駅 おおた", muni: "太田市", hours: "9:00〜18:00" },
+      { code: "CP 4", name: "大泉町観光協会・拠点", muni: "大泉町", hours: "9:00〜17:00" },
+      { code: "CP 5", name: "千代田町・赤岩渡船周辺拠点", muni: "千代田町", hours: "9:00〜17:00" },
+      { code: "CP 6", name: "明和町・拠点施設", muni: "明和町", hours: "9:00〜17:00" },
+      { code: "CP 7", name: "板倉町・渡良瀬遊水地周辺拠点", muni: "板倉町", hours: "9:00〜17:00" },
+      { code: "CP 8", name: "邑楽町・シンボルタワー未来MiRAi", muni: "邑楽町", hours: "9:00〜17:00" },
+      { code: "Goal", name: "つつじが岡公園・館林市観光案内所", muni: "館林市", hours: "9:00〜17:00" }
+    ]
+  },
+  {
+    id: "s3",
+    short: "Stage 3",
+    title: "第3ステージ：赤城南麓〜桐生・みどり渓谷編",
+    areas: "吉岡町・榛東村・前橋市・桐生市・みどり市（5市町村）",
+    cps: [
+      { code: "Start", name: "道の駅 よしおか温泉", muni: "吉岡町", hours: "9:00〜18:00" },
+      { code: "CP 1", name: "榛東村・耳飾り館周辺拠点", muni: "榛東村", hours: "9:00〜17:00" },
+      { code: "CP 2", name: "道の駅 ぐりーんふらわー牧場・大胡", muni: "前橋市", hours: "9:00〜17:00" },
+      { code: "CP 3", name: "道の駅 くろほね・やまびこ", muni: "桐生市", hours: "9:00〜17:00" },
+      { code: "Goal", name: "道の駅 富弘美術館", muni: "みどり市", hours: "9:00〜17:00" }
+    ]
+  },
+  {
+    id: "s4",
+    short: "Stage 4",
+    title: "第4ステージ：利根沼田・奥利根〜高原ループ編",
+    areas: "みなかみ町・片品村・沼田市・川場村・昭和村・高山村（6市町村）",
+    cps: [
+      { code: "Start", name: "道の駅 みなかみ水紀行館", muni: "みなかみ町", hours: "9:00〜17:00" },
+      { code: "CP 1", name: "道の駅 尾瀬かたしな", muni: "片品村", hours: "9:00〜17:00" },
+      { code: "CP 2", name: "吹割の滝 ＆ 沼田市内", muni: "沼田市", hours: "9:00〜17:00" },
+      { code: "CP 3", name: "道の駅 川場田園プラザ", muni: "川場村", hours: "9:00〜18:00" },
+      { code: "CP 4", name: "道の駅 あぐりーむ昭和", muni: "昭和村", hours: "9:00〜18:00" },
+      { code: "Goal", name: "ロックハート城 / 道の駅 中山盆地", muni: "高山村", hours: "9:00〜17:00" }
+    ]
+  },
+  {
+    id: "s5",
+    short: "Stage 5",
+    title: "第5ステージ：吾妻・草津〜嬬恋・浅間高原編",
+    areas: "渋川市・東吾妻町・中之条町・長野原町・草津町・嬬恋村（6市町村）",
+    cps: [
+      { code: "Start", name: "道の駅 こもち", muni: "渋川市", hours: "9:00〜18:00" },
+      { code: "CP 1", name: "道の駅 あがつま峡", muni: "東吾妻町", hours: "9:00〜18:00" },
+      { code: "CP 2", name: "道の駅 霊山たけやま", muni: "中之条町", hours: "9:00〜17:00" },
+      { code: "CP 3", name: "道の駅 八ッ場ふるさと館", muni: "長野原町", hours: "9:00〜17:00" },
+      { code: "CP 4", name: "草津温泉 湯畑 / 運動茶屋公園", muni: "草津町", hours: "9:00〜17:00" },
+      { code: "Goal", name: "愛妻の丘 ＆ 嬬恋村観光案内所", muni: "嬬恋村", hours: "9:00〜17:00" }
+    ]
+  },
+  {
+    id: "s6",
+    short: "Stage 6",
+    title: "第6ステージ：神流川〜上野奥地・碓氷峠・高崎編",
+    areas: "神流町・上野村・安中市・高崎市（4市町村）",
+    cps: [
+      { code: "Start", name: "道の駅 万葉の里", muni: "神流町", hours: "9:00〜17:00" },
+      { code: "CP 1", name: "道の駅 上野", muni: "上野村", hours: "9:00〜17:00" },
+      { code: "CP 2", name: "碓氷峠周辺・道の駅 うすい", muni: "安中市", hours: "9:00〜17:00" },
+      { code: "Goal", name: "高崎白衣大観音・高崎市街エリア", muni: "高崎市", hours: "9:00〜17:00" }
+    ]
+  }
+];
+
+const ALL_MUNIS = [
+  "前橋市","高崎市","桐生市","伊勢崎市","太田市","沼田市","館林市","渋川市","藤岡市","富岡市","安中市","みどり市",
+  "榛東村","吉岡町","上野村","神流町","下仁田町","南牧村","甘楽町","中之条町","長野原町","嬬恋村","草津町","高山村",
+  "東吾妻町","片品村","川場村","昭和村","みなかみ町","玉村町","板倉町","明和町","千代田町","大泉町","邑楽町"
+];
+
+const STORAGE_KEY = "gunma_passport_rally_v1";
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+let activeTab = "s1";
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateHeaderStats();
+}
+
+function getRecord(stageId, idx) {
+  if (!state[stageId]) state[stageId] = {};
+  if (!state[stageId][idx]) {
+    state[stageId][idx] = { checked: false, time: "", trip: idx === 0 ? "0.0" : "", memo: "" };
+  }
+  return state[stageId][idx];
+}
+
+function getConqueredMunis() {
+  const set = new Set();
+  STAGES.forEach(st => {
+    st.cps.forEach((cp, idx) => {
+      if (getRecord(st.id, idx).checked) set.add(cp.muni);
+    });
+  });
+  return set;
+}
+
+function updateHeaderStats() {
+  const conquered = getConqueredMunis();
+  document.getElementById("totalStamps").textContent = `${conquered.size} / 35`;
+
+  if (activeTab === "all") {
+    document.getElementById("stageStamps").textContent = "-";
+    document.getElementById("stageDist").textContent = "-";
+    return;
+  }
+  const st = STAGES.find(s => s.id === activeTab);
+  let checkedCount = 0;
+  let maxDist = 0;
+  st.cps.forEach((_, idx) => {
+    const rec = getRecord(st.id, idx);
+    if (rec.checked) checkedCount++;
+    const val = parseFloat(rec.trip);
+    if (!isNaN(val) && val > maxDist) maxDist = val;
+  });
+  document.getElementById("stageStamps").textContent = `${checkedCount} / ${st.cps.length}`;
+  document.getElementById("stageDist").textContent = `${maxDist.toFixed(1)} km`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+function renderTabs() {
+  const tabsEl = document.getElementById("tabs");
+  tabsEl.innerHTML = "";
+  STAGES.forEach(st => {
+    const btn = document.createElement("button");
+    btn.className = "tab-btn" + (activeTab === st.id ? " active" : "");
+    btn.textContent = st.short;
+    btn.onclick = () => { activeTab = st.id; render(); };
+    tabsEl.appendChild(btn);
+  });
+  const allBtn = document.createElement("button");
+  allBtn.className = "tab-btn" + (activeTab === "all" ? " active" : "");
+  allBtn.textContent = "35市町村一覧";
+  allBtn.onclick = () => { activeTab = "all"; render(); };
+  tabsEl.appendChild(allBtn);
+}
+
+function render() {
+  renderTabs();
+  updateHeaderStats();
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+
+  if (activeTab === "all") {
+    const conquered = getConqueredMunis();
+    const header = document.createElement("div");
+    header.className = "stage-header";
+    header.innerHTML = `<div class="stage-title">群馬県内 全35市町村 制覇状況（${conquered.size} / 35）</div>
+      <div class="stage-meta">各ステージで「押印済」にすると自動的に色が変わります</div>`;
+    app.appendChild(header);
+
+    const grid = document.createElement("div");
+    grid.className = "muni-grid";
+    ALL_MUNIS.forEach(m => {
+      const done = conquered.has(m);
+      const item = document.createElement("div");
+      item.className = "muni-item" + (done ? " done" : "");
+      item.innerHTML = `<span>${m}</span><span>${done ? "✅" : "⬜"}</span>`;
+      grid.appendChild(item);
+    });
+    app.appendChild(grid);
+    return;
+  }
+
+  const st = STAGES.find(s => s.id === activeTab);
+  const header = document.createElement("div");
+  header.className = "stage-header";
+  header.innerHTML = `<div class="stage-title">${st.title}</div><div class="stage-meta">${st.areas}</div>`;
+  app.appendChild(header);
+
+  st.cps.forEach((cp, idx) => {
+    const rec = getRecord(st.id, idx);
+    const prevRec = idx > 0 ? getRecord(st.id, idx - 1) : null;
+    let legText = idx === 0 ? "Start地点（0.0 km リセット）" : "区間距離: - km";
+    if (idx > 0) {
+      const cur = parseFloat(rec.trip);
+      const prev = parseFloat(prevRec.trip);
+      if (!isNaN(cur) && !isNaN(prev) && cur >= prev) {
+        legText = `前CPからの区間距離: ${(cur - prev).toFixed(1)} km`;
+      }
+    }
+
+    const card = document.createElement("div");
+    card.className = "cp-card" + (rec.checked ? " checked" : "");
+    const badgeClass = cp.code === "Start" ? "start" : (cp.code === "Goal" ? "goal" : "");
+
+    card.innerHTML = `
+      <div class="cp-top">
+        <div>
+          <span class="badge ${badgeClass}">${cp.code}｜${cp.muni}</span>
+          <div class="cp-name">${cp.name}</div>
+          <div class="cp-info">営業時間目安：${cp.hours}</div>
+        </div>
+        <button class="stamp-btn" data-idx="${idx}">${rec.checked ? "✔ 押印済" : "押印する"}</button>
+      </div>
+      <div class="inputs-grid">
+        <div class="field">
+          <label>到着時刻</label>
+          <div class="time-row">
+            <input type="time" value="${rec.time}" data-type="time" data-idx="${idx}">
+            <button class="now-btn" data-now="${idx}">今</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>積算トリップ (km)</label>
+          <input type="number" step="0.1" inputmode="decimal" placeholder="0.0" value="${rec.trip}" data-type="trip" data-idx="${idx}">
+          <div class="leg-dist" id="leg-${idx}">${legText}</div>
+        </div>
+      </div>
+      <div class="memo-row">
+        <input type="text" placeholder="メモ（グルメ・路面・感想など）" value="${rec.memo}" data-type="memo" data-idx="${idx}">
+      </div>
+    `;
+    app.appendChild(card);
+  });
+
+  const actions = document.createElement("div");
+  actions.className = "action-bar";
+  actions.innerHTML = `
+    <button class="btn-copy" id="copyLogBtn">📋 走行ログをテキストコピー</button>
+    <button class="btn-reset" id="resetStageBtn">リセット</button>
+  `;
+  app.appendChild(actions);
+
+  app.querySelectorAll(".stamp-btn").forEach(btn => {
+    btn.onclick = () => {
+      const idx = Number(btn.dataset.idx);
+      const rec = getRecord(st.id, idx);
+      rec.checked = !rec.checked;
+      saveState();
+      render();
+    };
+  });
+
+  app.querySelectorAll("[data-now]").forEach(btn => {
+    btn.onclick = () => {
+      const idx = Number(btn.dataset.now);
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      getRecord(st.id, idx).time = `${hh}:${mm}`;
+      saveState();
+      render();
+    };
+  });
+
+  app.querySelectorAll("input").forEach(inp => {
+    inp.onchange = () => {
+      const idx = Number(inp.dataset.idx);
+      const type = inp.dataset.type;
+      getRecord(st.id, idx)[type] = inp.value;
+      saveState();
+      if (type === "trip") render();
+    };
+  });
+
+  document.getElementById("copyLogBtn").onclick = () => {
+    let lines = [`【GUNMA PASSPORT 走行ログ】${st.title}`];
+    st.cps.forEach((cp, idx) => {
+      const rec = getRecord(st.id, idx);
+      const mark = rec.checked ? "✅" : "⬜";
+      const t = rec.time || "--:--";
+      const d = rec.trip ? `${rec.trip}km` : "-km";
+      const m = rec.memo ? `（${rec.memo}）` : "";
+      lines.push(`${mark} [${cp.code}] ${cp.name}（${cp.muni}）｜${t}｜${d}${m}`);
+    });
+    navigator.clipboard.writeText(lines.join("\n")).then(() => showToast("走行ログをコピーしました"));
+  };
+
+  document.getElementById("resetStageBtn").onclick = () => {
+    if (confirm(`${st.title}の入力データをリセットしますか？`)) {
+      delete state[st.id];
+      saveState();
+      render();
+    }
+  };
+}
+
+render();
+</script>
+</body>
+</html>
